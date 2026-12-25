@@ -1,0 +1,15 @@
+// Checks the score engine on real scores: does it hear what the publisher's own MIDI plays, and does every edit undo cleanly?
+//   node web/dev/score-test.mjs <folder with xml_score.musicxml + midi_score.mid pairs>
+import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
+import { Score } from '../../app/renderer/score/score.js'; import { readMidi } from '../../app/renderer/score/midi.js'; import { Q, midiOf } from '../../app/renderer/score/theory.js';
+const found = []; const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name === 'xml_score.musicxml') found.push(d); } }; walk(process.argv[2]);
+for (const d of found) {
+  const t0 = performance.now(), s = new Score(fs.readFileSync(path.join(d, 'xml_score.musicxml'), 'utf8')), ms = performance.now() - t0, m = readMidi(fs.readFileSync(path.join(d, 'midi_score.mid'))), pl = s.play();
+  const cmp = (ns) => { const idx = new Map(); for (const n of m.notes) { const k = n.p + '@' + Math.round(n.st / m.tpq * 24); idx.set(k, (idx.get(k) || 0) + 1); } let hit = 0; for (const n of ns) { for (const e of [0, -1, 1]) { const k = n.p + '@' + (Math.round(n.at / Q * 24) + e); if (idx.get(k)) { idx.set(k, idx.get(k) - 1); hit++; break; } } } return 2 * hit / (ns.length + m.notes.length); };
+  const once = [...s.play().notes], keep = s.order; const f = cmp(once); s.order = s.bars.map((_, i) => i); s._play = null; const g = cmp(s.play().notes); s.order = keep; s._play = null;
+  const bad = s.bars.map((_, i) => i).filter((i) => s.check(i).length), str = s.toString(), again = new Score(str); assert.equal(again.notes.length, s.notes.length); assert.deepEqual(again.notes.map((n) => [n.p, n.at, n.dur, n.bar]), s.notes.map((n) => [n.p, n.at, n.dur, n.bar]));
+  // every kind of edit, on real bars, then undo everything and compare with the start
+  const before = s.toString(); let edits = 0; const pick = s.notes.filter((n) => !n.rest && !n.grace && !n.chord); for (let k = 0; k < 40; k++) { const n = s.byId.get(pick[(k * 37) % pick.length].id); if (!n || n.rest) continue; const total = s.notes.length; const r = [() => s.shift(n.id, { steps: 1 }), () => s.shift(n.id, { semis: -1 }), () => s.setLength(n.id, { type: 'eighth', dots: 1 }), () => s.remove(n.id), () => s.addNote(n.id, { step: 'C', alter: 0, oct: 6 }), () => s.otherHand(n.id), () => s.insertAfter(n.id, null), () => s.toggleTie(n.id), () => s.setKey(n.bar, -3), () => s.setTime(n.bar, [3, 4])][k % 10](); if (r) edits++; void total; new Score(s.toString()); }
+  while (s.undoStack.length) s.undo(); const same = s.toString() === before;
+  console.log(`${(f * 100).toFixed(1).padStart(5)}% as played, ${(g * 100).toFixed(1).padStart(5)}% without repeats | ${s.bars.length} bars, ${s.notes.length} notes, ${ms.toFixed(0)} ms, bars that do not add up ${bad.length} ${bad.slice(0, 6)}, ${edits} edits, undo ${same ? 'exact' : 'NOT THE SAME'} | ${path.relative(process.argv[2], d)}`); void midiOf;
+}

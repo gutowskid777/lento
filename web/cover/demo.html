@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lento demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lento in your browser: play Clair de lune as falling notes and as sheet music.">
+<link rel="canonical" href="https://lento.dylangutowski.com/demo/">
+<meta name="theme-color" content="#00e6e1">
+<link rel="icon" href="../icon.png">
+<style>
+@font-face { font-family: 'Archivo'; src: url('../archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #000; } body { display: flex; flex-direction: column; font: 400 17px/1.3 'Archivo', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; padding: 7px 9px 7px 24px; background: #00e6e1; color: #000; }
+.bar p { margin: 0; } .bar b { font-weight: 650; } .bar div { display: flex; align-items: center; gap: 24px; white-space: nowrap; }
+.bar .get { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px 0 16px; border-radius: 4px; background: #000; color: #EFE7E0; font-weight: 600; text-decoration: none; } .bar .get:hover { background: #1c1a19; color: #fff; } .bar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
+.bar .back { color: inherit; text-decoration: none; } .bar .back:hover { text-decoration: underline; text-underline-offset: 4px; } a:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+iframe { flex: 1; width: 100%; border: 0; display: block; }
+@media (max-width: 760px) { .bar { padding-left: 18px; font-size: 15px; } .bar .back, .bar svg { display: none; } .bar .get { padding: 0 14px; } }
+</style>
+</head>
+<body>
+<div class="bar"><p><b>Demo.</b> Download Lento for full functionality.</p><div><a class="back" href="../">About Lento</a><a class="get" data-download href="../#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12.5M6.4 10.2l5.6 5.6 5.6-5.6M4 20.5h16"/></svg>Download for Mac</a></div></div>
+<iframe src="app/" title="Lento" allow="autoplay; clipboard-write; fullscreen"></iframe>
+<script>const f = document.querySelector('iframe'); f.onload = () => f.contentWindow.focus();</script>
+<!--count-->
+</body>
+</html>

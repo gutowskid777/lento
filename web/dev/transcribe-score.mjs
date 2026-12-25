@@ -1,0 +1,13 @@
+// How readable is the notation made from a performance?
+//   node web/dev/transcribe-score.mjs <asap folder>
+// Hands: against the staves of the published score. Structure: every bar must add up and the MusicXML must survive a round trip.
+import fs from 'node:fs'; import path from 'node:path';
+import { readMidi } from '../../app/renderer/score/midi.js'; import { transcribe, splitHands, onGrid } from '../../app/renderer/score/transcribe.js'; import { Score } from '../../app/renderer/score/score.js'; import { Q } from '../../app/renderer/score/theory.js';
+const root = process.argv[2], dirs = []; const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name === 'xml_score.musicxml') dirs.push(d); } }; walk(root); let A = 0, B = 0, N = 0;
+for (const d of dirs) {
+  const truth = new Score(fs.readFileSync(path.join(d, 'xml_score.musicxml'), 'utf8')), pl = truth.play().notes, sec = pl.map((n) => ({ p: n.p, s: n.at / Q * 0.6, e: (n.at + n.dur) / Q * 0.6, v: 70, h: n.h })).sort((a, b) => a.s - b.s || a.p - b.p), h = splitHands(sec.map(({ p, s, e, v }) => ({ p, s, e, v }))), ok = sec.filter((n, i) => n.h === h[i]).length / sec.length, mid = sec.filter((n) => n.h === (n.p >= 60 ? 1 : 0)).length / sec.length; A += ok; B += mid; N++;
+  const m = readMidi(fs.readFileSync(path.join(d, 'midi_score.mid'))), out = [];
+  for (const [name, input] of [['score MIDI', { notes: m.notes, midi: m, title: 'x' }], ...fs.readdirSync(d).filter((f) => /\.mid$/.test(f) && f !== 'midi_score.mid').slice(0, 1).map((f) => { const q = readMidi(fs.readFileSync(path.join(d, f))); return ['performance', { notes: q.notes, midi: q, title: 'x' }]; })]) { const t = performance.now(), r = transcribe(input), ms = performance.now() - t, s = new Score(r.xml), bad = s.bars.filter((_, i) => s.check(i).length).length, linked = r.link.filter(Boolean).length / r.link.length; out.push(`${name}: ${r.source}, ${s.bars.length} bars of ${r.perBar}${r.compound ? 'c' : ''} at ${r.qpm.toFixed(0)}, ${bad} bad bars, ${(linked * 100).toFixed(1)}% linked, ${ms.toFixed(0)} ms`); if (process.argv[3]) fs.writeFileSync(path.join(process.argv[3], path.relative(root, d).replaceAll('/', '_') + '-' + name.replace(' ', '-') + '.musicxml'), r.xml); }
+  console.log(`hands ${(ok * 100).toFixed(1).padStart(5)}% (middle C ${(mid * 100).toFixed(1).padStart(5)}%)  ${path.relative(root, d)}\n     ${out.join('\n     ')}`);
+}
+console.log('hands', (A / N * 100).toFixed(1) + '%', 'splitting at middle C', (B / N * 100).toFixed(1) + '%'); void onGrid;

@@ -1,0 +1,33 @@
+diff --git a/neothesia-ai/src/transkun.rs b/neothesia-ai/src/transkun.rs
+index 03f93af..84cbcfa 100644
+--- a/neothesia-ai/src/transkun.rs
++++ b/neothesia-ai/src/transkun.rs
+@@ -171,6 +171,8 @@ impl TransKun {
+         let n_segments = n_sample.div_ceil(step_size);
+         for (segment_id, i) in (0..n_sample).step_by(step_size).enumerate() {
+             eprintln!("Segment {}/{n_segments}", segment_id + 1);
++            // Lento: stream each segment's new notes to stdout as one JSON line, so the app can draw them live.
++            let mut new_notes: Vec<String> = Vec::new();
+ 
+             let j = (i + segment_size).min(n_sample);
+             let begin_time = i as f64 / fs - pad_time_begin;
+@@ -205,9 +207,19 @@ impl TransKun {
+                 }
+ 
+                 if e.has_onset {
++                    if let EventType::Note(pitch) = e.event_type() {
++                        new_notes.push(format!("[{},{:.3},{:.3},{}]", pitch, e.start, e.end, e.velocity));
++                    }
+                     events.push(e);
+                 }
+             }
++
++            {
++                use std::io::Write;
++                let mut out = std::io::stdout().lock();
++                let _ = writeln!(out, "{{\"seg\":{},\"of\":{},\"notes\":[{}]}}", segment_id + 1, n_segments, new_notes.join(","));
++                let _ = out.flush();
++            }
+         }
+ 
+         // handling incomplete events in the last segment

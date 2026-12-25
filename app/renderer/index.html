@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' lento: 'unsafe-inline' data: blob:; script-src 'self' lento: 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' lento: blob:; connect-src 'self' lento: data: blob:">
+<title>Lento</title>
+<link rel="stylesheet" href="lento.css">
+<link rel="stylesheet" href="score/sheet.css">
+</head>
+<body data-screen="home">
+<canvas id="swarm" aria-hidden="true"></canvas>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="titlebar" aria-hidden="true"></div>
+
+<div id="mark" aria-label="Lento" role="img"><canvas></canvas></div>
+
+<!-- ============================================================ home -->
+<section id="home" class="screen" aria-label="Make a song">
+  <div class="ask live">
+    <label for="link" class="sr">YouTube link</label>
+    <div class="field">
+      <input id="link" type="text" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="dropline" id="dropline" hidden>Drop a piano recording</button>
+    <p class="linkmsg" id="linkmsg" aria-live="polite"></p>
+    <div class="under" id="under">
+      <div class="filepick">
+        <button id="pick" class="btn">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h5.8l3.2 3.2v9.8h-9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.2 1.6v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 11.6a1.3 1.3 0 1 1-1.3-1.3h1.3V6.6l3.4-.8v4.6a1.3 1.3 0 1 1-1.3-1.3h1.3" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+          Choose a file</button>
+        <span class="hint">or drop one anywhere</span>
+      </div>
+      <button id="go" class="go" disabled>Listen</button>
+    </div>
+    <p id="takes">A piano recording, MIDI, MusicXML, or a PDF or photos of printed sheet music.</p>
+    <div class="kind" id="kind" hidden>
+      <div class="seg" id="kindseg" role="radiogroup" aria-label="What is in the recording" data-value="solo">
+        <span class="thumb" aria-hidden="true"></span>
+        <button role="radio" aria-checked="true" data-v="solo">Solo piano</button>
+        <button role="radio" aria-checked="false" data-v="song" tabindex="-1">Song with piano</button>
+      </div>
+      <p class="kindnote" id="kindnote">Just a piano playing. The most accurate.</p>
+    </div>
+    <div class="rights" id="rights" hidden>
+      <label><input type="checkbox" id="rightscheck"> I own this audio or have permission to download and use it.</label>
+      <p id="rightsinfo">Lento downloads the audio to this Mac.</p>
+      <button id="rightsok" class="go" disabled>Continue</button>
+      <button id="rightscancel" class="btn">Cancel</button>
+    </div>
+  </div>
+  <nav class="library live" aria-label="Your songs">
+    <h2>Your songs</h2>
+    <ol id="songs"></ol>
+    <p class="empty" id="empty" hidden>Your songs will show up here.</p>
+  </nav>
+  <button class="about live" id="about" aria-expanded="false" aria-controls="aboutp">About</button>
+  <div class="aboutp live" id="aboutp" hidden>
+    <p id="aboutline">Lento writes down every note a piano plays, on your own Mac. Made by Dylan Gutowski.</p>
+    <ul>
+      <li>Listening: Transkun, by Yujia Yan and Zhiyao Duan</li>
+      <li>Built on Neothesia (GPL-3)</li>
+      <li>Reading pages: homr (AGPL-3)</li>
+      <li>Drawing notation: Verovio (LGPL-3)</li>
+      <li>Pulling out the piano: Demucs, by Meta (MIT)</li>
+      <li class="appsonly">Downloads: yt-dlp</li>
+      <li class="webonly" hidden>Demo: Clair de lune, played by Laurens Goedhart (public domain)</li>
+      <li>Piano: Salamander Grand Piano by Alexander Holm (CC-BY 3.0)</li>
+      <li>Type: Archivo (SIL Open Font License)</li>
+      <li class="webonly" hidden>Lento is free and open source: <a href="LICENSE.txt" target="_blank" rel="noopener">GPL-3</a></li>
+    </ul>
+  </div>
+  <div class="dropveil">Let go to listen</div>
+</section>
+
+<!-- ============================================================ working -->
+<section id="working" class="screen" aria-label="Writing the notes" aria-live="polite">
+  <ol class="wsteps" id="wsteps">
+    <li data-step="audio"><span class="dots">Getting the audio</span><span class="wcount"></span></li>
+    <li data-step="listening"><span class="dots">Listening</span><span class="wcount"></span></li>
+    <li data-step="separating"><span class="dots">Pulling out the piano</span><span class="wcount"></span></li>
+    <li data-step="writing"><span class="dots">Writing the notes</span><span class="wcount"></span></li>
+  </ol>
+  <div class="wdone">
+    <h1 id="wdoneh"></h1>
+    <p id="wdonep"></p>
+  </div>
+  <div class="werr live">
+    <h1 id="werrh"></h1>
+    <p id="werrp"></p>
+    <div class="werrb"><button id="wretry" class="go">Try again</button><button id="wback2" class="btn">Back</button></div>
+  </div>
+  <div class="wsrc"><span class="t" id="wsrct"></span><span class="s" id="wsrcs"></span></div>
+  <div class="axis" id="waxis"><span>0:00</span><span id="wdur"></span></div>
+  <p class="wfoot" id="wfoot"></p>
+  <button class="btn wback live" id="wback" title="The notes keep being written. The song shows up in your list.">Back</button>
+</section>
+
+<!-- ============================================================ reading a page -->
+<section id="reading" class="screen" aria-label="Reading the page">
+  <div class="rd-sheet"><canvas id="rd-page"></canvas><i id="rd-light"></i></div>
+  <div class="rd-words live"><p id="rd-name"></p><h1 id="rd-say" aria-live="polite"></h1><p id="rd-count"></p><p id="rd-note">Everything happens on this computer. You check the notes before anything is saved.</p><button id="rd-back" class="btn">Back</button></div>
+</section>
+
+<!-- ============================================================ player -->
+<section id="player" class="screen" aria-label="Player">
+  <header class="pbar">
+    <button id="pback" class="pback live" aria-label="Back to your songs" title="Back to your songs (Esc)">
+      <svg viewBox="0 0 8 14" aria-hidden="true"><path d="M6.5 1.5 1.5 7l5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span class="markspace"></span>
+    </button>
+    <div class="ptitle"><span class="t" id="ptitle"></span><span class="s" id="partist"></span></div>
+    <div class="pctl live">
+      <button id="pp" class="pp" aria-label="Play" title="Play or pause (space)">
+        <svg viewBox="0 0 14 14" id="ppicon"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>
+      </button>
+      <span class="time"><b id="tnow">0:00</b> / <span id="tdur">0:00</span></span>
+      <label class="speed" title="Speed (up and down arrows)"><span class="lab">Speed</span>
+        <input id="speed" type="range" min="25" max="100" step="5" value="100" aria-label="Speed">
+        <output id="speedv">100%</output>
+      </label>
+      <button id="loop" class="tog" aria-pressed="false"><i class="sw"></i>Loop</button>
+      <div class="seg small" id="soundseg" role="radiogroup" aria-label="Sound" data-value="piano">
+        <span class="thumb" aria-hidden="true"></span>
+        <button role="radio" aria-checked="true" data-v="piano" title="The notes, played on a grand piano">Piano</button>
+        <button role="radio" aria-checked="false" data-v="recording" tabindex="-1" title="The original recording, with the notes following it">Recording</button>
+      </div>
+      <label id="tempo" hidden title="Beats a minute at 100% speed"><svg viewBox="0 0 10 18" aria-hidden="true"><ellipse cx="3.6" cy="14.4" rx="3.5" ry="2.5" transform="rotate(-20 3.6 14.4)" fill="currentColor"/><path d="M6.6 13.6V1" stroke="currentColor" stroke-width="1.2"/></svg><span>=</span><input id="tempov" type="number" min="20" max="300" step="1" aria-label="Tempo in beats a minute"></label>
+      <div class="viewpick">
+        <button id="views" data-value="falls" aria-label="View: Visualizer" title="Change the view (1, 2, 3)" aria-haspopup="menu" aria-expanded="false" aria-controls="viewmenu"><i id="viewicon"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 2.5v5M7.2 5.5v6M10.8 1.5v4.5M14.5 6v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.5 15.5h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></i><span id="viewname">Visualizer</span><svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div id="viewmenu" role="menu" aria-label="View" hidden>
+          <button role="menuitemradio" data-v="falls" aria-checked="true"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 2.5v5M7.2 5.5v6M10.8 1.5v4.5M14.5 6v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.5 15.5h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Visualizer</span><kbd>1</kbd></button>
+          <button role="menuitemradio" data-v="sheet" aria-checked="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 4h15M1.5 7.3h15M1.5 10.7h15M1.5 14h15" stroke="currentColor" stroke-width="1"/><path d="M11.4 11.9V2.6" stroke="currentColor" stroke-width="1.4"/><ellipse cx="8.9" cy="12.2" rx="2.8" ry="2" transform="rotate(-20 8.9 12.2)" fill="currentColor"/></svg><span>Sheet Music</span><kbd>2</kbd></button>
+          <button role="menuitemradio" data-v="hybrid" aria-checked="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 2h15M1.5 4.6h15M1.5 7.2h15" stroke="currentColor" stroke-width="1"/><path d="M4.5 10.2v3M9 10.2v1.6M13.5 10.2v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.5 16.5h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Hybrid</span><kbd>3</kbd></button>
+        </div>
+      </div>
+      <div class="player-settings">
+        <button id="settings" class="ico" aria-label="Player settings" title="Player settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9.5 4 .6-2h3.8l.6 2 1.6.7 1.9-1 2.4 2.4-1 1.9.7 1.6 1.9.6v3.6l-1.9.6-.7 1.6 1 1.9-2.4 2.4-1.9-1-1.6.7-.6 2h-3.8l-.6-2-1.6-.7-1.9 1-2.4-2.4 1-1.9-.7-1.6-1.9-.6v-3.6l1.9-.6.7-1.6-1-1.9L6 3.7l1.9 1z"/><circle cx="12" cy="12" r="3.6"/>
+          </svg>
+        </button>
+        <div id="settings-panel" role="dialog" aria-labelledby="settings-heading" hidden>
+          <div class="settings-row settings-title">
+            <strong id="settings-heading">Player settings</strong>
+            <button class="ico" id="settings-close" aria-label="Close settings" title="Close settings (Esc)">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <section id="settings-play" class="settings-switches" aria-label="Speed and sound" hidden></section>
+          <section aria-label="Note colors">
+            <div class="settings-row"><h2>Note colors</h2><button id="color-reset" class="subtle" title="Reset this song’s colors">Reset</button></div>
+            <div id="color-modes" role="group" aria-label="Color mode">
+              <button data-mode="single">Single</button><button data-mode="hands">By hand</button><button data-mode="gradient">Gradient</button>
+            </div>
+            <div id="color-band" hidden></div>
+            <div id="color-slots" role="group" aria-label="Color to edit" hidden></div>
+            <div class="color-presets" role="group" aria-label="Preset colors"></div>
+            <div class="settings-row color-custom">
+              <label><input id="color-picker" type="color">Custom color</label>
+              <input id="color-hex" type="text" spellcheck="false" maxlength="7" autocomplete="off">
+            </div>
+            <div id="color-options" class="settings-row" hidden>
+              <button class="subtle" id="color-count"></button>
+              <button class="subtle" id="color-flip">Reverse gradient</button>
+            </div>
+            <p id="hand-split" hidden>Songs with sheet music use its hands. In others, the right hand starts at middle C.</p>
+          </section>
+          <section class="settings-switches" aria-label="Playback">
+            <button id="neon" class="tog" aria-pressed="true" title="Glowing notes and particles">Neon effects<i class="sw"></i></button>
+            <button class="tog hand" data-h="0" aria-pressed="true" title="Turn off to practice the left hand yourself">Play left hand<i class="sw"></i></button>
+            <button class="tog hand" data-h="1" aria-pressed="true" title="Turn off to practice the right hand yourself">Play right hand<i class="sw"></i></button>
+            <p id="recording-hint">Hand switches affect piano playback. The recording stays intact.</p>
+          </section>
+          <section class="settings-switches" aria-label="Sheet music">
+            <button id="night" class="tog" aria-pressed="false" title="Light notes on a dark page. Off: black notes on white paper">Night mode for sheet music<i class="sw"></i></button>
+            <button id="ed-open" class="tog" title="Fix a wrong note, length, hand or dynamic">Correct the notes<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.6l2.6 2.6L5.6 13l-3.2.6.6-3.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
+          </section>
+        </div>
+      </div>
+      <button id="export" class="ico" aria-label="Export" title="Export" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.2M4.6 7l3.4 3.4L11.4 7" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      </button>
+      <span class="saved" id="saved" aria-live="polite"><span></span><button type="button" hidden>Show in Finder</button></span>
+    </div>
+  </header>
+  <canvas id="print" class="live" aria-label="The whole song. Click to jump, drag to loop a section."></canvas>
+  <div id="sheet" class="live" hidden>
+    <div id="sheetbar">
+      <div id="ed-head">
+        <input id="ed-title" type="text" placeholder="Title" aria-label="Title" spellcheck="false"><input id="ed-artist" type="text" placeholder="Composer" aria-label="Composer" spellcheck="false">
+        <div id="ed-beats" hidden><label>Beats in a bar <select id="ed-perbar"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>6/8</option></select></label><span>Beat</span><button data-beat="double">Twice as fast</button><button data-beat="half">Half as fast</button><span>Bars start</span><button data-beat="earlier">Earlier</button><button data-beat="later">Later</button></div>
+        <button id="ed-drop" class="btn">Cancel</button><button id="ed-done" class="go">Done</button>
+      </div>
+    </div>
+    <p id="sheetmsg" aria-live="polite"></p>
+    <div id="roll" tabindex="-1"><div id="pagein"></div></div>
+    <div id="editbar">
+      <div id="ed-top"><p id="ed-ask" aria-live="polite"></p><span id="ed-count"></span><button id="ed-ok" class="go" title="Enter">Looks right</button><button id="ed-no" class="btn" hidden>No, remove it</button><button id="ed-prev" class="btn" title="Shift Tab">Back</button><button id="ed-next" class="btn" title="Tab">Next</button><button id="ed-undo" class="btn" title="Command Z">Undo</button><button id="ed-redo" class="btn" title="Shift Command Z">Redo</button></div>
+      <div id="edittools"></div>
+    </div>
+  </div>
+  <div id="exportmenu" class="live" role="menu" aria-label="Export" hidden>
+    <button role="menuitem" id="x-played" data-x="played">MIDI, as played<span id="x-played-note">The original performance and its timing</span></button>
+    <button role="menuitem" id="x-midi" data-x="midi">MIDI, from the page<span>The written notes and tempo</span></button>
+    <button role="menuitem" data-x="xml">MusicXML<span>For MuseScore, Sibelius, Finale or Dorico</span></button>
+    <button role="menuitem" data-x="pdf">Printable PDF<span>Sheet music to put on the piano</span></button>
+  </div>
+  <div id="askleave" class="live" role="alertdialog" aria-labelledby="al-h" hidden><div><h2 id="al-h">Save this score first?</h2><p>Lento has read it, but it is not in your songs yet.</p><nav><button id="al-save" class="go">Save</button><button id="al-stay" class="btn">Keep checking</button><button id="al-drop" class="btn">Do not save</button></nav></div></div>
+  <p class="pmsg" id="pmsg" aria-live="polite"></p>
+</section>
+
+<script src="lento-engine.js"></script>
+<script src="lento-piano.js"></script>
+<script src="ui/core.js"></script>
+<script src="ui/swarm.js"></script>
+<script src="ui/mark.js"></script>
+<script src="ui/colors.js"></script>
+<script src="ui/player.js"></script>
+<script src="ui/neon.js"></script>
+<script type="module" src="score/index.js"></script>
+<script src="ui/app.js"></script>
+</body>
+</html>

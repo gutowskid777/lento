@@ -1,0 +1,14 @@
+// The copy of a score that goes to the engraver. The saved file is not changed by any of this.
+import { Q, diatonic, STEPS } from './theory.js';
+// The engraver sets the tempo mark right on top of the time signature; this gives it air.
+export const lift = (svg) => svg.replace(/(<g [^>]*class="tempo\b[^>]*)>/g, '$1 transform="translate(0,-150)">');
+export function dress(score, { starts, credits } = {}) {   // starts: bars that begin a new line; credits: keep title and composer
+  const root = score.root.clone(); if (starts) for (const p of root.all('part')) p.all('measure').forEach((m, i) => { if (starts.has(i)) { const e = m.add('print', undefined, { 'new-page': 'yes' }); m.kids.pop(); m.kids.unshift(e); } }); const pl = root.get('part-list'); if (pl) for (const sp of pl.all('score-part')) { for (const k of ['part-name', 'part-abbreviation', 'part-name-display', 'part-abbreviation-display']) sp.drop(k); sp.kids.unshift(Object.assign(sp.add('part-name'), { text: '' })); sp.kids.pop(); }
+  if (!credits) { root.drop('work'); root.drop('movement-title'); }
+  // Two voices on one staff: a rest steps clear of whatever the other voice plays at that moment.
+  const els = new Map(); for (const p of root.all('part')) for (const m of p.all('measure')) for (const n of m.all('note')) els.set(n.attrs.id, n);
+  for (const b of score.bars) { const by = {}; for (const n of b.notes) if (!n.grace) (by[n.part + '|' + n.staff] = by[n.part + '|' + n.staff] || []).push(n);
+    for (const k in by) { const ns = by[k], voices = [...new Set(ns.map((n) => n.voice))]; if (voices.length < 2) continue; const mean = (v) => { const q = ns.filter((n) => n.voice === v && !n.rest); return q.length ? q.reduce((s, n) => s + n.p, 0) / q.length : null; }; const m = new Map(voices.map((v) => [v, mean(v)]));
+      for (const r of ns) { if (!r.rest || r.hidden) continue; const el = els.get(r.id), rest = el && el.get('rest'); if (!rest || rest.attrs.measure === 'yes') continue; const others = ns.filter((n) => !n.rest && n.voice !== r.voice && n.at < r.at + r.dur && n.at + n.dur > r.at && Math.abs(n.at - r.at) < Q); if (!others.length) continue; const mine = m.get(r.voice), theirs = others.reduce((s, n) => s + n.p, 0) / others.length, up = mine === null ? voices.indexOf(r.voice) === 0 : mine >= theirs, ds = others.map((n) => diatonic(n.pitch)), set = rest.get('display-step') ? rest.num('display-octave', 4) * 7 + STEPS.indexOf(rest.val('display-step')) : null; if (set !== null && ds.every((x) => Math.abs(x - set) >= 4)) continue; const room = r.dur >= Q || (up && r.dur < Q / 2) ? 6 : 5; rest.kids = []; let d = up ? Math.max(...ds) + room : Math.min(...ds) - room; if ((d - (r.staff === 1 && !/^F/.test(b.clefs[1] || '') ? 34 : 22)) % 2) d += up ? 1 : -1; rest.add('display-step', STEPS[((d % 7) + 7) % 7]); rest.add('display-octave', Math.floor(d / 7)); } } }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + root.toString();
+}

@@ -1,0 +1,4 @@
+// One worker per job, started the first time it is needed. ask(name, message) answers a promise.
+const at = { engrave: '../score-lib/engrave-worker.js', transcribe: './transcribe-worker.js' }, live = {}; let seq = 0;
+function start(name) { const w = new Worker(new URL(at[name], import.meta.url), { type: 'module' }), waiting = new Map(); w.onmessage = ({ data }) => { const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.reject(new Error(data.error)) : p.resolve(data); }; w.onerror = (e) => { for (const p of waiting.values()) p.reject(new Error(e.message || name + ' stopped')); waiting.clear(); delete live[name]; }; return live[name] = { w, waiting }; }
+export const ask = (name, msg) => new Promise((resolve, reject) => { const o = live[name] || start(name), id = ++seq; o.waiting.set(id, { resolve, reject }); o.w.postMessage({ id, ...msg }); });

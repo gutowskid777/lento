@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lento: a free MIDI visualizer. YouTube and MP3 to sheet music</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--head-->
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cover.css">
+</head>
+<body>
+<header><a class="mark" href="./" aria-label="Lento"><!--mark--></a></header>
+
+<main>
+  <section id="hero">
+    <div id="stage" aria-hidden="true"></div>
+    <div class="say">
+      <h1>A beautiful, free MIDI visualizer.</h1>
+      <p>Paste a YouTube link or drop in an MP3 of a piano song. Lento turns it into falling notes and sheet music.</p>
+      <div class="acts">
+        <a class="go" data-download href="Lento.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12.5M6.4 10.2l5.6 5.6 5.6-5.6M4 20.5h16"/></svg>Download for Mac</a>
+        <a class="try" data-demo href="demo/">Try the demo</a>
+        <button class="go" id="send" hidden>Send this to your Mac</button>
+      </div>
+      <p class="fine" id="needs">Free. For Macs with an Apple chip.</p>
+    </div>
+  </section>
+
+  <section id="into">
+    <h2><span class="src"><svg viewBox="0 0 62 44" aria-hidden="true"><rect width="62" height="44" rx="11"/><path d="M25 13.2v17.6L40.5 22z"/></svg>YouTube</span><span>or</span><span class="src"><svg viewBox="0 0 62 44" aria-hidden="true"><rect width="62" height="44" rx="11"/><path d="M38.6 9.5v19.3a4.6 3.8 -14 1 1-2.9-3.5V16l-9.6 2.3v13a4.6 3.8 -14 1 1-2.9-3.5V13.2z"/></svg>MP3</span><span>into...</span></h2>
+    <canvas id="strings" aria-hidden="true"></canvas>
+    <div class="views">
+      <figure><div class="film"><video muted playsinline preload="none" poster="falls.webp" src="falls.mp4" width="960" height="854" aria-label="Clair de lune as notes falling onto a keyboard"></video><video class="rest" muted playsinline preload="none" data-src="falls-rest.mp4" width="960" height="854" aria-hidden="true"></video></div><figcaption>Visualizer</figcaption></figure>
+      <figure><div class="film"><video muted playsinline preload="none" poster="sheet.webp" src="sheet.mp4" width="960" height="854" aria-label="The same music as a written score, each note lighting up as it sounds"></video><video class="rest" muted playsinline preload="none" data-src="sheet-rest.mp4" width="960" height="854" aria-hidden="true"></video></div><figcaption>Sheet music</figcaption></figure>
+      <figure><div class="film"><video muted playsinline preload="none" poster="hybrid.webp" src="hybrid.mp4" width="960" height="854" aria-label="One line of the score above the falling notes"></video><video class="rest" muted playsinline preload="none" data-src="hybrid-rest.mp4" width="960" height="854" aria-hidden="true"></video></div><figcaption>Hybrid</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <div class="qs">
+      <details><summary>Is it really free?</summary><p>Yes. There’s no account, no ads, and no limit on songs.</p></details>
+      <details><summary>Does it work with songs that aren’t just piano?</summary><p>Yes. Lento pulls the piano out of the song first. A recording of only piano comes out the most accurate.</p></details>
+      <details><summary>What if it gets a note wrong?</summary><p>You can fix it right in the sheet music: move it, change it, or remove it.</p></details>
+      <details><summary>Can I export it?</summary><p>Yes, as a PDF to print, a MIDI file, or MusicXML for apps like MuseScore.</p></details>
+      <details><summary>Can I use it to practice?</summary><p>Yes. Slow it down to a quarter of the speed and loop the part you’re working on.</p></details>
+      <details><summary>Does my music get uploaded?</summary><p>No. Everything runs on your Mac.</p></details>
+      <details><summary>Does it work on Windows?</summary><p>No, only on Macs with an Apple chip (M1 or newer). The demo works in any browser on a computer.</p></details>
+    </div>
+  </section>
+
+  <section id="download">
+    <div id="end" aria-hidden="true"></div>
+    <div class="get">
+      <h2>Lento for Mac</h2>
+      <p>Works with YouTube links, MP3s, videos, MIDI files, and PDFs or photos of sheet music.</p>
+      <a class="go big" data-download href="Lento.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12.5M6.4 10.2l5.6 5.6 5.6-5.6M4 20.5h16"/></svg>Download for Mac</a>
+      <p class="fine" id="nomac">Free<!--size-->. For Macs with an Apple chip.</p>
+    </div>
+    <footer>
+      <span>Made by <a href="https://dylangutowski.com">Dylan Gutowski</a></span>
+      <!--source--><a href="LICENSE.txt">Licenses</a>
+      <span>Clair de lune played by Laurens Goedhart, public domain</span>
+    </footer>
+  </section>
+</main>
+
+<button id="play" aria-pressed="false" aria-label="Play with sound">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path class="tri" d="M6 3.6v12.8L16.6 10z"/><path class="bars" d="M5.4 4h3.2v12H5.4zM11.4 4h3.2v12h-3.2z"/></svg>
+  <span class="lab">Play with sound</span>
+</button>
+<audio id="rec" preload="metadata" src="demo/app/demo/clair-de-lune.m4a"></audio>
+<script src="cover.js"></script>
+<!--count-->
+</body>
+</html>

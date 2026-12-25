@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lento web engine speed test</title></head>
+<body style="background:#191817;color:#efe7e0;font:14px system-ui;padding:30px"><pre id="log"></pre>
+<script type="module">
+// Dev only: time the browser transcriber on a WAV. ?ep=webgpu|wasm  &file=elise.wav
+import * as ort from '../site/vendor/ort/ort.webgpu.min.mjs';
+import { transcribe } from '../site/engine/transkun.js';
+const log = s => { document.getElementById('log').textContent += s + '\n'; console.log(s); };
+const q = new URLSearchParams(location.search), ep = q.get('ep') || 'webgpu';
+ort.env.wasm.wasmPaths = new URL('../site/vendor/ort/', location.href).href;
+ort.env.wasm.numThreads = navigator.hardwareConcurrency;
+try {
+  log(`ep ${ep}, isolated ${crossOriginIsolated}, threads ${ort.env.wasm.numThreads}, webgpu ${!!navigator.gpu}`);
+  const t0 = performance.now();
+  const forward = await ort.InferenceSession.create('../site/models/transkun-forward.onnx', { executionProviders: [ep] });
+  const heads = await ort.InferenceSession.create('../site/models/transkun-heads.onnx', { executionProviders: ['wasm'] });
+  log(`models loaded in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  const bytes = await (await fetch(q.get('file') || 'elise.wav')).arrayBuffer();
+  const ac = new AudioContext(); const dec = await ac.decodeAudioData(bytes); ac.close();
+  const off = new OfflineAudioContext(2, Math.ceil(dec.duration * 44100), 44100); const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  const buf = await off.startRendering();
+  const t1 = performance.now(); let streamed = 0;
+  const out = await transcribe({ left: buf.getChannelData(0), right: buf.getChannelData(1) }, { ort, forward, heads,
+    onSegment: (s, of, nn) => { streamed += nn.length; if (s % 5 === 0 || s === of) log(`chunk ${s}/${of} at ${((performance.now() - t1) / 1000).toFixed(1)}s`); } });
+  log('DONE ' + JSON.stringify({ ep, secs: +((performance.now() - t1) / 1000).toFixed(1), audio: +dec.duration.toFixed(1), notes: out.notes.length, streamed, first: out.notes.slice(0, 9).map(n => n.p) }));
+} catch (e) { log('FAIL ' + (e.stack || e.message)); }
+</script></body></html>

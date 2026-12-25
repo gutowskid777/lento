@@ -1,0 +1,98 @@
+{
+  "name": "lento",
+  "productName": "Lento",
+  "version": "0.1.0",
+  "description": "Any song, as falling piano notes. Free, runs on your Mac.",
+  "main": "main.js",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac --arm64"
+  },
+  "devDependencies": {
+    "electron": "^45.3.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "0.28.2",
+    "homr-web": "0.6.3",
+    "jspdf": "4.2.1",
+    "pdfjs-dist": "6.5.438",
+    "svg2pdf.js": "2.10.0",
+    "verovio": "6.5.0"
+  },
+  "dependencies": {
+    "@tonejs/midi": "^2.0.28",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "build": {
+    "appId": "com.dylangutowski.lento",
+    "productName": "Lento",
+    "copyright": "Dylan Gutowski",
+    "electronLanguages": [
+      "en"
+    ],
+    "afterSign": "squeeze.js",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "separate.js",
+      "separate-core.mjs",
+      "selftest.html",
+      "renderer/**/*",
+      "package.json",
+      "node_modules/@tonejs/midi/**/*",
+      "node_modules/midi-file/**/*",
+      "node_modules/onnxruntime-common/**/*",
+      "node_modules/onnxruntime-web/**/*",
+      "!node_modules/onnxruntime-web/dist/**/*",
+      "!node_modules/onnxruntime-web/lib/**/*",
+      "node_modules/onnxruntime-web/dist/ort.node.min.js",
+      "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+      "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm"
+    ],
+    "extraResources": [
+      {
+        "from": "../engine/bin",
+        "to": "engine/bin",
+        "filter": [
+          "yt-dlp_macos",
+          "neothesia-ai"
+        ]
+      },
+      {
+        "from": "../engine/models",
+        "to": "engine/models",
+        "filter": [
+          "transkun.onnx",
+          "htdemucs_6s.onnx",
+          "omr/**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "asarUnpack": [
+      "separate.js",
+      "separate-core.mjs",
+      "node_modules/onnxruntime-web/package.json",
+      "node_modules/onnxruntime-web/dist/ort.node.min.js",
+      "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+      "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+      "node_modules/onnxruntime-common/**/*"
+    ]
+  }
+}

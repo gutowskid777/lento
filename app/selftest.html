@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Lento self-test</title></head>
+<body style="background:#191817;color:#efe7e0;font:14px system-ui;padding:40px"><pre id="log"></pre>
+<script src="lento-engine.js"></script>
+<script>
+// Dev only (LENTO_SELFTEST=<link or file>, LENTO_MODE=solo|song): one song through the real pipeline, then quit.
+const log = s => { document.getElementById('log').textContent += s + '\n'; console.log(s); };
+(async () => {
+  const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(1) + 's';
+  let streamed = 0, last = '', pcts = 0, jobs = new Set();
+  try {
+    const song = await LentoEngine.make(window.lento.selftest, { mode: window.lento.selfmode || 'solo', onStep: (s, p) => {
+      if (s === 'writing' && p.notes) streamed += p.notes.length;
+      if (s === 'audio' && p.pct != null) pcts++;
+      if (p && p.job) jobs.add(p.job);
+      const tag = s + (p && p.of ? ' ' + (p.seg || p.sep) + '/' + p.of : '');
+      if (s !== last) log('step ' + s + ' at ' + secs()); last = s;
+      if (p && p.of && (p.seg || p.sep) === p.of) log('  ' + tag + ' at ' + secs());
+    } });
+    log('RESULT ' + JSON.stringify({ title: song.title, mode: song.mode, notes: song.notes.length, streamed, duration: song.duration, pctEvents: pcts, jobIds: jobs.size, secs: secs() }));
+  } catch (e) { log('ERROR ' + e.message); }
+})();
+</script></body></html>

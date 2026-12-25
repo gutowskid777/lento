@@ -1,0 +1,21 @@
+/* Lento website only. Phones get a landing screen instead of the tool: 88 keys need a computer. */
+.phone { display: none; }
+@media (max-width: 760px) {
+  :root { --gut: 28px; }
+  #home .ask, #home .library, #home .about, #home .aboutp, #home .dropveil { display: none !important; }
+  .phone {
+    display: block; position: absolute; left: var(--gut); right: var(--gut); top: 24vh; z-index: 6;
+  }
+  .phone h1 { margin: 0; font-weight: 300; font-stretch: 104%; font-size: 44px; line-height: 1.06; letter-spacing: -.028em; color: var(--ink); }
+  .phone p { margin: 22px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink-60); max-width: 30ch; }
+  .phone .credit { margin-top: 14px; font-size: 13px; color: var(--ink-45); }
+}
+
+/* the demo's one song cannot be thrown away */
+.demo-only .library .acts .ico:nth-child(2) { display: none; }
+
+/* the license link in About */
+.aboutp a, .linkmsg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* the demo downloads nothing */
+.demo-only .appsonly { display: none; }

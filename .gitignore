@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+/dist/
+/engine/
+/app/renderer/score-lib/
+/web/live/
+/web/site/
+/web/src/demo/*.m4a
+/web/cover/*-rest.mp4
