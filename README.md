@@ -30,7 +30,7 @@ See [BUILDING.md](BUILDING.md).
 
 ## Thanks
 
-Lento stands on other people's work: [Transkun](https://github.com/Yujia-Yan/Transkun) by Yujia Yan and Zhiyao Duan (hearing the notes), [Neothesia](https://github.com/PolyMeilex/Neothesia) (running Transkun fast on a Mac), [Demucs](https://github.com/facebookresearch/demucs) by Meta AI (pulling the piano out of a song), [homr](https://github.com/liebharc/homr) (reading printed pages), [Verovio](https://www.verovio.org) (drawing the score), [yt-dlp](https://github.com/yt-dlp/yt-dlp), and the Salamander Grand Piano by Alexander Holm. The demo is Clair de lune, played by Laurens Goedhart, in the public domain.
+Lento stands on other people's work: [Transkun](https://github.com/Yujia-Yan/Transkun) by Yujia Yan and Zhiyao Duan (hearing the notes), [Neothesia](https://github.com/PolyMeilex/Neothesia) (running Transkun fast on a Mac), [Demucs](https://github.com/facebookresearch/demucs) by Meta AI (pulling the piano out of a song), [homr](https://github.com/liebharc/homr) (reading printed pages), [Verovio](https://www.verovio.org) (drawing the score), [yt-dlp](https://github.com/yt-dlp/yt-dlp), and the Salamander Grand Piano by Alexander Holm. The demo is [Clair de lune](https://soundcloud.com/laurensgoedhart/claude-debussys-clair-de-lune) played by Laurens Goedhart, used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 ## License
 

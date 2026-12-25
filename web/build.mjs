@@ -151,7 +151,8 @@ Lento's transcription engine is a JavaScript port of Neothesia's neothesia-ai
 Third-party parts, under their own licenses: Transkun by Yujia Yan and Zhiyao Duan (MIT); Demucs by Meta AI (MIT);
 onnxruntime-web by Microsoft (MIT); Salamander Grand Piano samples by Alexander Holm (CC-BY 3.0);
 Archivo typeface (SIL Open Font License); Verovio by the RISM Digital Center (LGPL-3); homr and homr-web, which read pages
-(AGPL-3); pdf.js by Mozilla (Apache-2.0); jsPDF and svg2pdf.js (MIT). Their full licenses: score-lib/LICENSES.txt; demo recording of Clair de lune by Laurens Goedhart (public domain).
+(AGPL-3); pdf.js by Mozilla (Apache-2.0); jsPDF and svg2pdf.js (MIT). Their full licenses: score-lib/LICENSES.txt; the demo's recording, "Claude Debussy's Clair de Lune" by Laurens Goedhart, 2011 (CC BY 3.0,
+https://creativecommons.org/licenses/by/3.0/, from https://soundcloud.com/laurensgoedhart/claude-debussys-clair-de-lune; Lento wrote its notes and sheet music from it).
 
 ` + fs.readFileSync(path.join(LENTO, 'engine/neothesia/LICENSE'), 'utf8'));
 
