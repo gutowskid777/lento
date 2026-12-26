@@ -13,14 +13,16 @@ export const Sheet = {
   get on() { return this.mode !== 'falls' && S.screen === 'player'; },
   laneTop() { return this.mode === 'hybrid' ? 104 + this.height() : 106; },
   // Hybrid shows one line of music at a time, so its strip is as tall as this song's lines are. A rare very tall line shrinks to fit.
-  height() { const h = this.systems.map((s) => s.full).sort((a, b) => a - b), n = h.length - 1; return Math.round(clamp(n < 0 ? 220 : Math.max(h[Math.floor(n * 0.8)], h[n] * 0.74) + 4, 140, innerHeight * 0.46)); },
+  // Its notes are drawn smaller than Sheet Music's: more bars on the line, and most of the window stays with the falling notes.
+  scale(mode = this.mode) { const small = this.width() < 560; return mode === 'hybrid' ? (small ? 28 : 34) : small ? 36 : 50; },
+  height() { const h = this.systems.map((s) => s.full).sort((a, b) => a - b), n = h.length - 1; return Math.round(clamp(n < 0 ? 220 : Math.max(h[Math.floor(n * 0.8)], h[n] * 0.74) + 4, 110, innerHeight * 0.46)); },
   size() { const h = this.height(); if (h !== this.tall) { this.tall = h; document.documentElement.style.setProperty('--sheeth', h + 'px'); if (this.mode === 'hybrid') layoutAll(); } this.place(); },
   // Sheet Music stacks the lines. In Hybrid each line has the whole strip to itself, and the strip turns from one to the next.
   place() { const one = this.mode === 'hybrid', room = this.tall; let y = 6; for (const s of this.systems) { const h = one ? Math.min(s.full, room - 4) : s.full; if (h !== s.h) { s.h = h; s.el.style.height = h + 'px'; if (s.geo) { s.svg = s.el.querySelector('svg').outerHTML; s.el.textContent = ''; s.geo = s.band = null; } } if (one) s.y = s.i * room + Math.round((room - s.h) / 2); else { if (s.src) y += s.src.h + 22; s.y = y; y += s.h + 6; } s.el.style.top = s.y + 'px'; } if (this.systems.length) $('#pagein').style.height = (one ? this.systems.length * room : y + 200) + 'px'; this.now = -1; },
 
   /* ---------- a song arrives ---------- */
   prepare(raw) {
-    Object.assign(this, NOTHING, { raw, takes: {}, systems: [], barAt: [] }); this.lit.clear(); this.sparks.length = 0; this.version++; $('#pagein').textContent = ''; $('#roll').scrollTop = 0;
+    Object.assign(this, NOTHING, { raw, takes: {}, systems: [], barAt: [] }); this.cuts = new Map(); this.lit.clear(); this.sparks.length = 0; this.version++; $('#pagein').textContent = ''; $('#roll').scrollTop = 0;
     if (raw.score) try { this.score = new Score(raw.score); this.sheet = raw.sheet || {}; } catch (e) { console.warn('Lento: this song’s sheet music could not be read.', e.message); }
     if (this.score && this.sheet.from === 'performance' && !this.sheet.shaded) this.unsaved = this.shade();   // sheet music from before Lento wrote dynamics
     this.reading = this.auto(); return this.play(this.reading);
@@ -69,8 +71,9 @@ export const Sheet = {
   },
   async setMode(mode) {
     this.mode = mode; view.mode = mode; document.body.dataset.view = mode; $('#sheet').hidden = mode === 'falls'; const vb = $('#views'), on = $(`#viewmenu [data-v=${mode}]`), name = on.querySelector('span').textContent; vb.dataset.value = mode; vb.setAttribute('aria-label', 'View: ' + name); $('#viewname').textContent = name; $('#viewicon').innerHTML = on.querySelector('svg').outerHTML; for (const i of $('#viewmenu').children) i.setAttribute('aria-checked', String(i === on));
+    const other = mode !== 'falls' && this.systems.length && this.drawnAt !== this.scale(), ready = other && this.cuts.get(this.width() + '|' + this.scale()); if (ready && ready.xml === this.page()) { this.version++; this.draw(ready); }
     this.size(); layoutAll(); if (mode === 'falls') return; if (this.systems.length) this.frame(0, true);
-    if (!this.score) await this.write(); else if (!this.systems.length) await this.engrave(); this.controls();
+    if (!this.score) await this.write(); else if (!this.systems.length || this.drawnAt !== this.scale()) await this.engrave(); this.controls();
   },
   after(s, lp) { $('#tdur').textContent = fmt(s.dur); if (lp) setLoop(true, Math.max(0, s.warp.sec(lp[0])), Math.min(s.dur, s.warp.sec(lp[1]))); ui.soundState(); this.controls(); this.bands(); },
   setTempo(bpm) { this.score.setTempo(bpm * (this.beat || 1)); this.changed(); if (!this.raw.draft) this.save(); },
@@ -90,11 +93,21 @@ export const Sheet = {
   /* ---------- engraving ---------- */
   layout() { if (this.mode === 'falls' || !this.score) return; clearTimeout(this.later); const w = this.width(); if (this.systems.length && w !== this.engravedAt) this.later = setTimeout(() => this.engrave({ keep: true }), 160); },
   width() { return Math.min(1320, $('#roll').clientWidth || innerWidth) - ($('#roll').clientWidth > 700 ? 48 : 12); },
+  page() { return dress(this.score, { starts: this.editor?.starts() || null }); },
+  async cut(xml, scale) {   // the lines at one size, kept until the music or the window changes
+    const starts = this.editor?.starts() || null, W = this.width(), key = W + '|' + scale, had = this.cuts.get(key); if (had?.xml === xml) return had;
+    const r = await ask('engrave', { xml, options: { pageWidth: Math.round(W * 100 / scale), pageHeight: 400, scale, adjustPageHeight: true, breaks: starts ? 'encoded' : 'auto', minLastJustification: starts ? 0 : 0.8, header: 'none', footer: 'none', pageMarginTop: 24, pageMarginBottom: 24, pageMarginLeft: 20, pageMarginRight: 20, svgViewBox: true, svgAdditionalAttribute: ['staff@n'] } }), made = { xml, W, scale, svgs: r.svgs };
+    for (const k of this.cuts.keys()) if (!k.startsWith(W + '|')) this.cuts.delete(k); this.cuts.set(key, made); return made;
+  },
   async engrave({ keep } = {}) {
-    const E = this.editor, starts = E?.starts() || null, v = ++this.version, W = this.width(), scale = W < 560 ? 36 : 50; this.engravedAt = W;
-    const r = await ask('engrave', { xml: dress(this.score, { starts }), options: { pageWidth: Math.round(W * 100 / scale), pageHeight: 400, scale, adjustPageHeight: true, breaks: starts ? 'encoded' : 'auto', minLastJustification: starts ? 0 : 0.8, header: 'none', footer: 'none', pageMarginTop: 24, pageMarginBottom: 24, pageMarginLeft: 20, pageMarginRight: 20, svgViewBox: true, svgAdditionalAttribute: ['staff@n'] } }); if (v !== this.version) return;
+    const v = ++this.version, xml = this.page(), cuts = this.cuts; this.engravedAt = this.width(); const r = await this.cut(xml, this.scale()); if (v !== this.version) return; this.draw(r, keep);
+    // the other size, made ahead so switching views is instant
+    if (!this.editor?.on) setTimeout(() => { if (v === this.version && cuts === this.cuts) this.cut(xml, this.scale(this.mode === 'hybrid' ? 'sheet' : 'hybrid')).catch(() => {}); }, 400);
+  },
+  draw({ svgs, W, scale }, keep) {
+    const E = this.editor; this.engravedAt = W; this.drawnAt = scale; this.k = this.mode === 'hybrid' ? 0.75 : 1;
     const host = $('#pagein'), where = $('#roll').scrollTop; host.textContent = ''; host.style.width = W + 'px'; let b = 0; this.barAt = [];
-    this.systems = r.svgs.map(lift).map((svg, i) => { const h = parseFloat(/viewBox="[\d.]+ [\d.]+ [\d.]+ ([\d.]+)"/.exec(svg)[1]), n = (svg.match(/class="measure"/g) || []).length, el = document.createElement('div'); el.className = 'sys'; el.style.height = h + 'px'; host.appendChild(el); const s = { i, svg, el, y: 0, h, full: h, from: b, to: b + n, geo: null }; if (E?.on) E.strip(s, W); for (let k = 0; k < n; k++) this.barAt[b + k] = s; b += n; return s; }); this.size();
+    this.systems = svgs.map(lift).map((svg, i) => { const h = parseFloat(/viewBox="[\d.]+ [\d.]+ [\d.]+ ([\d.]+)"/.exec(svg)[1]), n = (svg.match(/class="measure"/g) || []).length, el = document.createElement('div'); el.className = 'sys'; el.style.height = h + 'px'; host.appendChild(el); const s = { i, svg, el, y: 0, h, full: h, from: b, to: b + n, geo: null }; if (E?.on) E.strip(s, W); for (let k = 0; k < n; k++) this.barAt[b + k] = s; b += n; return s; }); this.size();
     if (b !== this.score.bars.length) console.warn(`Lento: ${b} bars drawn of ${this.score.bars.length}.`);
     this.fx = document.createElement('canvas'); this.fx.id = 'fx'; host.appendChild(this.fx); this.pad = 80; const H = Math.max(...this.systems.map((s) => s.h)) + this.pad * 2; this.fx.width = Math.round(W * view.dpr); this.fx.height = Math.round(H * view.dpr); this.fx.style.width = W + 'px'; this.fx.style.height = H + 'px'; this.fxH = H; this.now = -1; this.lit.clear(); this.sparks.length = 0; if (keep) { $('#roll').scrollTop = this.scrollAt = where; } this.frame(0, keep && this.mode !== 'hybrid' ? 'keep' : true); this.bands(); this.marks();
   },
@@ -142,8 +155,8 @@ export const Sheet = {
     if (neon && P.playing && this.mode === 'sheet' && !REDUCED) for (let i = lowerBound(N, this.lastT); i < N.length && N[i].s <= t; i++) { const n = N[i]; if (n.s <= this.lastT || !P.hands[n.h] || !n.ids?.length) continue; const s = this.sysOf(n.ids[0]); if (s !== sys) continue; const h = sys.geo.notes.get(n.ids[0]); if (h) this.burst(h.x + h.w / 2, h.y + h.h / 2 + sys.y - this.fxTop, n); }
     this.lastT = t; c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); c.clearRect(0, 0, this.engravedAt, this.fxH); const day = !this.night, tone = (p) => (day ? p.ink : p.hex), pal = Colors.palette;
     if (this.songColour !== pal) { this.songColour = pal; this.lines = null; $('#roll').style.setProperty('--song', day ? pal[pal.length - 1].ink : pal[pal.length - 1].light); } this.lightMarks(tick);
-    const bar = sys.geo.bars[q.bar - sys.from], x = this.xAt(q.bar, tick - q.t), oy = sys.y - this.fxTop; if (bar && x !== null) { const y0 = oy + bar.top - 20, y1 = oy + bar.bot + 20, g = c.createLinearGradient(0, y0, 0, y1), hi = tone(pal[pal.length - 1]), lo = tone(pal[0]), [r1, r2, r3] = this.lines ||= [hi, Colors.blend(hi, lo, 0.5), lo]; g.addColorStop(0, r1 + '00'); g.addColorStop(0.2, r1 + 'e6'); g.addColorStop(0.36, r1 + 'e6'); g.addColorStop(0.5, r2 + 'e6'); g.addColorStop(0.64, r3 + 'e6'); g.addColorStop(0.8, r3 + 'e6'); g.addColorStop(1, r3 + '00'); c.fillStyle = g; c.fillRect(x - 1, y0, 2, y1 - y0); }
-    for (const [id, o] of this.lit) { const s = this.sysOf(id), h = s && s.geo && s.geo.notes.get(id); if (!h || Math.abs(s.i - sys.i) > 1) continue; const cx = h.x + h.w / 2, cy = h.y + h.h / 2 + s.y - this.fxTop; if (neon) { const r = 15 + 13 * o.v / 127; c.globalCompositeOperation = day ? 'source-over' : 'lighter'; c.globalAlpha = o.a * (day ? 0.6 : 0.85); c.drawImage(this.lamp(o.paint), cx - r, cy - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; } c.globalAlpha = o.a; c.fillStyle = day ? o.paint.ink : neon ? o.paint.light : o.paint.hex; if (h.glyph) { const k2 = h.w / h.glyph.b.width; c.save(); c.translate(h.x - h.glyph.b.x * k2, h.y + s.y - this.fxTop + (h.glyph.b.y + h.glyph.b.height) * k2); c.scale(k2, -k2); c.fill(h.glyph.path); c.restore(); } else { c.beginPath(); c.ellipse(cx, cy, h.w / 2, h.h / 2, -0.35, 0, 7); c.fill(); } }
+    const bar = sys.geo.bars[q.bar - sys.from], x = this.xAt(q.bar, tick - q.t), oy = sys.y - this.fxTop; if (bar && x !== null) { const y0 = oy + bar.top - 20 * this.k, y1 = oy + bar.bot + 20 * this.k, g = c.createLinearGradient(0, y0, 0, y1), hi = tone(pal[pal.length - 1]), lo = tone(pal[0]), [r1, r2, r3] = this.lines ||= [hi, Colors.blend(hi, lo, 0.5), lo]; g.addColorStop(0, r1 + '00'); g.addColorStop(0.2, r1 + 'e6'); g.addColorStop(0.36, r1 + 'e6'); g.addColorStop(0.5, r2 + 'e6'); g.addColorStop(0.64, r3 + 'e6'); g.addColorStop(0.8, r3 + 'e6'); g.addColorStop(1, r3 + '00'); c.fillStyle = g; c.fillRect(x - 1, y0, 2, y1 - y0); }
+    for (const [id, o] of this.lit) { const s = this.sysOf(id), h = s && s.geo && s.geo.notes.get(id); if (!h || Math.abs(s.i - sys.i) > 1) continue; const cx = h.x + h.w / 2, cy = h.y + h.h / 2 + s.y - this.fxTop; if (neon) { const r = (15 + 13 * o.v / 127) * this.k; c.globalCompositeOperation = day ? 'source-over' : 'lighter'; c.globalAlpha = o.a * (day ? 0.6 : 0.85); c.drawImage(this.lamp(o.paint), cx - r, cy - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; } c.globalAlpha = o.a; c.fillStyle = day ? o.paint.ink : neon ? o.paint.light : o.paint.hex; if (h.glyph) { const k2 = h.w / h.glyph.b.width; c.save(); c.translate(h.x - h.glyph.b.x * k2, h.y + s.y - this.fxTop + (h.glyph.b.y + h.glyph.b.height) * k2); c.scale(k2, -k2); c.fill(h.glyph.path); c.restore(); } else { c.beginPath(); c.ellipse(cx, cy, h.w / 2, h.h / 2, -0.35, 0, 7); c.fill(); } }
     c.globalAlpha = 1; if (this.sparks.length) this.fly(c, dt); this.ring();
   },
   // The chosen note, circled here and on the original page above.

@@ -1,7 +1,7 @@
 {
   "name": "lento",
   "productName": "Lento",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Any song, as falling piano notes. Free, runs on your Mac.",
   "main": "main.js",
   "license": "GPL-3.0-or-later",

@@ -35,7 +35,7 @@
 
   // ---------- the strings: every note runs down its own string and arrives where, and when, it starts to fall in that view ----------
   const strings = (() => {
-    const cv = $('#strings'), c = cv.getContext('2d'), base = document.createElement('canvas'), dot = document.createElement('canvas'), LOW = 36, HIGH = 88, WHITE = 31, RUN = .95, LEAD = [3.08, 0, 1.5];   // the keys the films show; seconds to run down; how early each view shows a note
+    const cv = $('#strings'), c = cv.getContext('2d'), base = document.createElement('canvas'), dot = document.createElement('canvas'), LOW = 36, HIGH = 88, WHITE = 31, RUN = .95, LEAD = [3.08, 0, 1.88];   // the keys the films show; seconds to run down; how early each view shows a note
     const step = [0, .5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6], at = (p) => { const k = p - LOW; return (Math.floor(k / 12) * 7 + step[k % 12] + .5) / WHITE; };
     let notes = [], W = 0, H = 0, from = [], to = [], dirty = true;
     fetch('demo/app/demo/clair-de-lune.json').then((r) => r.json()).then((d) => { notes = d.notes.filter((n) => n.p >= LOW && n.p <= HIGH).sort((a, b) => a.s - b.s); dirty = true; wake(); }).catch(() => {});
