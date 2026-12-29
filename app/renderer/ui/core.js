@@ -53,7 +53,10 @@ function packKeys(dt) {
 function lowerBound(N, t) { let lo = 0, hi = N.length; while (lo < hi) { const m = (lo + hi) >> 1; if (N[m].s < t) lo = m + 1; else hi = m; } return lo; }
 
 // A song from window.lento.song(), ready to play: hands split at middle C, and every note's real release
-// (a note let go while the sustain pedal is down keeps sounding until the pedal comes up).
+// (a note let go while the sustain pedal is down keeps sounding until the pedal comes up). A pianist changing pedal lets the
+// new bass note go a moment before the pedal catches it, while its string still rings: measured on the demo's recording, notes
+// let go up to 0.09 s before the pedal go on ringing, and later ones are silent.
+const PEDAL_CATCH = 0.09;
 function prepSong(raw) {
   const downs = []; let on = null;
   for (const e of raw.pedal || []) { if (e.v >= 64 && on === null) on = e.t; else if (e.v < 64 && on !== null) { downs.push([on, e.t]); on = null; } }
@@ -68,7 +71,7 @@ function prepSong(raw) {
     const n = notes[i];
     while (di < downs.length && downs[di][1] <= n.e) di++;
     const d = downs[di];
-    n.rel = d && n.e >= d[0] && n.e < d[1] ? Math.min(d[1], n.e + 6) : n.e;
+    n.rel = d && n.e >= d[0] - PEDAL_CATCH && n.e < d[1] ? Math.min(d[1], n.e + 6) : n.e;
   }
   return { id: raw.id, title: raw.title || 'Untitled', artist: raw.artist || '', url: raw.url || null, mode: raw.mode || 'solo',
     audio: raw.audio || null, audioUrl: raw.audioUrl || null, dur, notes, pedal: downs, warp: raw.warp || null, raw };

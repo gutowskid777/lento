@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lento: paste a piano video, get the notes</title>
+<!--head-->
+<meta name="theme-color" content="#0b0908">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="shot" aria-hidden="true"><div id="poster"></div><canvas id="gl"></canvas></div>
+<div id="veil" aria-hidden="true"></div>
+
+<header><a class="name" href="./">Lento</a></header>
+
+<main>
+  <section id="hero">
+    <div class="copy">
+      <h1>Paste a piano video. <br>Get the notes.</h1>
+      <p>Lento turns a <span class="src"><svg viewBox="0 0 62 44" aria-hidden="true"><path fill-rule="evenodd" d="M11 0h40a11 11 0 0 1 11 11v22a11 11 0 0 1-11 11H11A11 11 0 0 1 0 33V11A11 11 0 0 1 11 0zM25 13.2v17.6L40.5 22z"/></svg>YouTube link</span> or an <span class="src"><svg viewBox="9 6 32 36" aria-hidden="true"><path d="M40 7v23.4a5.8 4.8 -14 1 1-3.7-4.5V17l-14.6 3.4v15.4a5.8 4.8 -14 1 1-3.7-4.5V12z"/></svg>MP3</span> into falling notes and sheet music. The whole song, free.</p>
+      <div class="acts"><a class="key white" data-download href="Lento.dmg">Download for Mac</a><a class="key black wide" href="demo/">Try the demo</a><button class="key aqua" id="play2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><b>Play with sound</b></button></div>
+      <p class="fact"><!--size-->For M1 Macs and newer.</p>
+    </div>
+    <div class="film" data-film="hero" role="img" aria-label="A piano at night. Aqua notes fall onto its keys, and the same music stands on the desk above them."><img src="film/hero.webp" alt="" width="780" height="860" loading="lazy"></div>
+  </section>
+
+  <section id="proof" class="long">
+    <div class="copy">
+      <h2>Hear how close <br>it gets.</h2>
+      <div class="switch" role="radiogroup" aria-label="What you hear"><button role="radio" type="button" data-v="rec" aria-checked="true">Recording</button><button role="radio" type="button" data-v="notes" aria-checked="false">Lento’s notes</button></div>
+      <p>It listens by ear, so it gets some notes wrong. A recording of only piano comes out best.</p>
+    </div>
+    <div class="film" data-film="proof"><img src="film/proof.webp" alt="" width="780" height="600" loading="lazy"></div>
+  </section>
+
+  <section id="practice" class="long">
+    <div class="copy">
+      <h2>Slow it down. <br>Loop the hard part.</h2>
+      <div class="deck">
+        <div class="speeds" role="radiogroup" aria-label="Speed"><button role="radio" type="button" data-r=".25" aria-checked="false">25%</button><button role="radio" type="button" data-r=".5" aria-checked="false">50%</button><button role="radio" type="button" data-r=".75" aria-checked="false">75%</button><button role="radio" type="button" data-r="1" aria-checked="true">100%</button></div>
+        <div class="loop"><button id="loop" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h9a4 4 0 0 1 4 4v1M17 17H8a4 4 0 0 1-4-4v-1M9.5 4 6.5 7l3 3M14.5 14l3 3-3 3"/></svg>Loop</button><div id="strip" aria-hidden="true"><canvas></canvas><i id="band" hidden><b data-h="a"></b><b data-h="b"></b></i></div></div>
+      </div>
+    </div>
+    <div class="film" data-film="practice"><img src="film/practice.webp" alt="" width="780" height="600" loading="lazy"></div>
+  </section>
+
+  <section id="sheet" class="long">
+    <div class="copy">
+      <h2>Sheet <br>music too.</h2>
+      <p>A first draft you can fix, print, or open in MuseScore.</p>
+    </div>
+    <div class="film" data-film="sheet"><img src="film/sheet.webp" alt="" width="780" height="860" loading="lazy"></div>
+  </section>
+
+  <section id="try">
+    <div class="head"><div><h2>Watch it write the notes.</h2><p>Sped up here. On an M4 Mac, this song takes about a minute.</p></div><a class="key black wide" data-song href="demo/?song">Try the demo</a></div>
+    <a class="app" data-song href="demo/?song" tabindex="-1" aria-hidden="true"><picture><source media="(max-width: 860px), (max-aspect-ratio: 1/1)" srcset="film/app-phone.webp"><img src="film/app.webp" alt="" width="1600" height="773" loading="lazy"></picture></a>
+  </section>
+
+  <section id="asks">
+    <h2>Questions</h2>
+    <div class="qs">
+      <details><summary>Is it really free?</summary><p>Yes. No account, no ads, and no limit on songs.</p></details>
+      <details><summary>What if the song isn’t just piano?</summary><p>Choose Song with piano, and Lento pulls the piano out before it listens, which takes a minute or two longer. It needs a piano in there to find.</p></details>
+      <details><summary>Will it replace real sheet music?</summary><p>No. If a published score exists and you want to read it, buy it. This is for the version you heard, or the cover nobody wrote down.</p></details>
+      <details><summary>Does my music get uploaded?</summary><p>No. The listening happens on your Mac.</p></details>
+      <details><summary>Does it work on Windows?</summary><p>No. It needs an M1 Mac or newer, with macOS 13 or later. The demo works in Chrome on any computer.</p></details>
+    </div>
+  </section>
+
+  <section id="end">
+    <div class="film"><img src="film/end.webp" alt="" width="780" height="658" loading="lazy"></div>
+    <div class="big">Lento</div>
+    <div class="get" id="download"><div class="acts"><a class="key white" data-download href="Lento.dmg">Download for Mac</a></div><p class="fact"><!--size-->For M1 Macs and newer.</p></div>
+    <footer><span>Made by <a href="https://dylangutowski.com">Dylan Gutowski</a></span><a href="<!--source-->">Source code</a><a href="LICENSE.txt">Licenses</a><span>Clair de lune played by <a href="https://soundcloud.com/laurensgoedhart/claude-debussys-clair-de-lune">Laurens Goedhart</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span></footer>
+  </section>
+</main>
+
+<button id="play" class="sound" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="tri" d="M5 3l12 7-12 7z"/><path class="bars" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg><span>Play with sound</span></button>
+<audio id="rec" src="demo/app/demo/clair-de-lune.m4a" preload="none"></audio>
+<script src="got.js" defer></script>
+<script type="module" src="js/page.js"></script>
+<!--count-->
+</body>
+</html>

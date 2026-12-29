@@ -368,7 +368,8 @@ function initPlayer() {
   Neon.init(); Colors.init();
   $('#pp').addEventListener('click', () => P.toggle());
   $('#pback').addEventListener('click', () => { if (!window.Edit || Edit.leave()) go('home'); });
-  $('#speed').addEventListener('input', (e) => setSpeed(+e.target.value));
+  $('#speed').addEventListener('input', (e) => setSpeed(+e.target.value)); $('#speed').addEventListener('dblclick', () => setSpeed(100));
+  const nowSpeed = () => Math.round(P.speed * 100) + '%'; typeBox($('#speedv'), (v) => { const p = v.trim() === nowSpeed() ? null : typedSpeed(v); if (p) setSpeed(p); }, () => { $('#speedv').value = nowSpeed(); });
   $('#loop').addEventListener('click', () => setLoop(!P.loop.on));
   document.querySelectorAll('.hand').forEach((b) => b.addEventListener('click', () => {
     const h = +b.dataset.h, on = !P.hands[h]; P.setHands(h, on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -436,8 +437,8 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); P.toggle(); }
     else if (e.code === 'ArrowLeft') { e.preventDefault(); P.seek(P.now() - 5); }
     else if (e.code === 'ArrowRight') { e.preventDefault(); P.seek(P.now() + 5); }
-    else if (e.code === 'ArrowUp') { e.preventDefault(); setSpeed(P.speed * 100 + 5); }
-    else if (e.code === 'ArrowDown') { e.preventDefault(); setSpeed(P.speed * 100 - 5); }
+    else if (e.code === 'ArrowUp') { e.preventDefault(); stepSpeed(1); }
+    else if (e.code === 'ArrowDown') { e.preventDefault(); stepSpeed(-1); }
     else if (e.code === 'KeyL' && !e.metaKey) setLoop(!P.loop.on);
     else if (/^Digit[123]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) window.Sheet?.pick(['falls', 'sheet', 'hybrid'][e.code.slice(-1) - 1]);
     else if (e.code === 'Escape') { if (!window.Edit || Edit.leave()) go('home'); }

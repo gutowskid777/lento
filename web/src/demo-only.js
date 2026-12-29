@@ -8,7 +8,8 @@
   // A link or a file says what the demo is, and where the real one is.
   function tell() {
     const m = $('#linkmsg'), a = document.createElement('a'); a.href = '../../#download'; a.target = '_top'; a.textContent = 'Download Lento';
-    m.replaceChildren('This demo only plays Clair de lune. ', a, ' to use YouTube links and your own files.');
+    const b = document.createElement('button'); b.textContent = 'Play Clair de lune'; b.style.cssText = 'all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:inherit'; b.onclick = () => openSong(ID); m.style.cssText = 'font-size:20px;color:inherit';
+    m.replaceChildren('The demo only has one song. ', b, ' here, or ', a, ' to use your own links and files.');
   }
   for (const e of ['dragenter', 'dragover', 'dragleave', 'drop']) window.addEventListener(e, (x) => { x.preventDefault(); x.stopImmediatePropagation(); if (e === 'drop') tell(); }, true);
 
@@ -27,6 +28,8 @@
     exportFile: async ({ name, bytes, kind }) => save(name, bytes, { MIDI: 'audio/midi', PDF: 'application/pdf' }[kind] || 'application/vnd.recordare.musicxml+xml'),
     sources: async () => [], remove: async () => true, selftest: null, selfmode: null,
   };
+  // ?song=100 opens the song at that second, with its sheet music
+  const at = new URLSearchParams(location.search).get('song'); if (at !== null) (async () => { while (!window.__lento || !window.Sheet) await new Promise((r) => setTimeout(r, 30)); await openSong(ID); Sheet.pick('hybrid'); if (+at) P.seek(+at); })();
   function save(name, bytes, type) {
     const a = document.createElement('a'); a.download = name.replace(/[\0-\x1f\x7f/\\:*?"<>|]+/g, ' ').trim() || 'Clair de lune'; a.href = URL.createObjectURL(new Blob([bytes], { type })); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000); return a.download;

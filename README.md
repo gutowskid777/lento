@@ -12,7 +12,7 @@
 
 - **Takes almost anything.** YouTube links, MP3s and other audio, videos, MIDI and MusicXML files, and PDFs or photos of printed sheet music.
 - **Works on full songs.** It pulls the piano out of the mix first. A recording of only piano comes out the most accurate.
-- **Helps you practice.** Slow it down to a quarter of the speed and loop the part you are working on.
+- **Helps you practice.** Slow it down to a quarter of the speed, or type the tempo you want, and loop the part you are working on.
 - **Lets you fix it.** Any note in the sheet music can be moved, changed or removed.
 - **Exports** a PDF to print, MIDI, or MusicXML for apps like MuseScore.
 - **Stays on your Mac.** No account, no ads, no uploads.

@@ -7,7 +7,7 @@ import { beatTicks, Q } from './theory.js';
 import { ask } from './workers.js';
 import { dress, lift } from './dress.js';
 
-const NOTHING = { score: null, sheet: null, song: null, reading: 'take' };
+const NOTHING = { score: null, sheet: null, song: null, reading: 'take', felt: null, heard: null };
 export const Sheet = {
   ...NOTHING, mode: 'falls', systems: [], barAt: [], version: 0, busy: false, freeUntil: 0, now: -1, lit: new Map(), sparks: [], lastT: 0,
   get on() { return this.mode !== 'falls' && S.screen === 'player'; },
@@ -34,7 +34,10 @@ export const Sheet = {
   shade() { this.sheet.shaded = 1; try { return shade(this.score, this.take); } catch (e) { console.warn('Lento: dynamics could not be written.', e.message); return 0; } },
   render(kind) { return this.takes[kind] ||= kind === 'exact' ? precise(this.score) : kind === 'shaped' ? expressive(this.score) : kind === 'human' ? human(this.score, this.take) : original(this.score, this.take); },
   play(kind) { const raw = this.raw; if (!this.score) return this.song = prepSong(raw); const r = this.render(kind); return this.song = { ...prepSong({ ...raw, notes: r.notes, pedal: r.pedal, warp: r.warp, duration: kind === 'take' ? raw.duration : r.length }), raw }; },
-  shown() { this.controls(); if (this.unsaved) { this.unsaved = 0; this.save(); } this.setMode(this.want || (this.score && this.raw.sheetOnly ? 'sheet' : 'falls')); },
+  // Written once per song, off to the side: the tempo box needs it right away and the sheet music uses the same answer later.
+  hear() { const raw = this.raw; return this.heard ||= ask('transcribe', { input: { notes: raw.grid ? raw.notes.map((n, i) => ({ ...n, st: raw.grid.notes[i].st, et: raw.grid.notes[i].et })) : raw.notes, midi: raw.grid || undefined, title: raw.title, composer: raw.artist } }); },
+  feel() { const v = this.version; if (this.score || !this.raw?.notes?.length) return; setTimeout(() => { if (v !== this.version || this.score) return; this.hear().then(({ result: r }) => { if (v !== this.version) return; this.felt = { qpm: r.qpm, beat: r.compound ? 1.5 : 1 }; this.showTempo(); }).catch((e) => { this.heard = null; console.warn('Lento: the tempo could not be found.', e.message); }); }, 300); },
+  shown() { this.controls(); this.feel(); if (this.unsaved) { this.unsaved = 0; this.save(); } this.setMode(this.want || (this.score && this.raw.sheetOnly ? 'sheet' : 'falls')); },
   leave() { this.lit.clear(); this.sparks.length = 0; },
 
   /* ---------- controls ---------- */
@@ -45,9 +48,9 @@ export const Sheet = {
     m.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) items[(items.indexOf(document.activeElement) + d + items.length) % items.length].focus(); else if (e.key === 'Escape') shut(true); else if (e.key !== 'Enter' && e.key !== ' ') { if (e.key === 'Tab') shut(); return; } e.stopPropagation(); if (d || e.key === 'Escape') e.preventDefault(); });
     for (const ev of ['pointerdown', 'focusin']) document.addEventListener(ev, (e) => { if (!m.hidden && !e.target.closest('.viewpick')) shut(); }, true);
     // On a phone the toolbar keeps play, the view, settings and export; speed, loop, sound and tempo wait in settings.
-    const small = matchMedia('(max-width: 640px)'), moved = ['.speed', '#loop', '#soundseg', '#tempo'].map((q) => $(q)), before = $('.viewpick'), fit = () => { const home = $('#settings-play'); home.hidden = !small.matches; for (const el of moved) small.matches ? home.append(el) : before.before(el); }; fit(); small.addEventListener('change', fit);
+    const small = matchMedia('(max-width: 640px)'), moved = ['.speed', '#tempo', '#loop', '#soundseg'].map((q) => $(q)), before = $('.viewpick'), fit = () => { const home = $('#settings-play'); home.hidden = !small.matches; for (const el of moved) small.matches ? home.append(el) : before.before(el); }; fit(); small.addEventListener('change', fit);
     let dark = false; try { dark = localStorage.getItem('lento.paper') === 'dark'; } catch {} this.setNight(dark); $('#night').addEventListener('click', () => { this.setNight(!this.night); try { localStorage.setItem('lento.paper', this.night ? 'dark' : 'white'); } catch {} });
-    $('#tempov').addEventListener('change', (e) => { const v = clamp(+e.target.value || 0, 20, 300); this.setTempo(v); }); $('#tempov').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); });
+    typeBox($('#tempov'), (v) => { const n = parseFloat(v), at = this.bpm(); if (!n || !at || n === Math.round(at * P.speed)) return; if (this.raw.sheetOnly) this.setTempo(clamp(n / P.speed, 20, 300)); else setSpeed(n / at * 100); }, () => this.showTempo());
     const roll = $('#roll'); for (const ev of ['wheel', 'touchmove']) roll.addEventListener(ev, () => { this.chase = false; this.freeUntil = nowS() + 4; }, { passive: true });
     roll.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; const at = this.hit(e); if (!at) return; this.drag = { x: e.clientX, y: e.clientY, a: at, b: at, moved: false }; roll.setPointerCapture(e.pointerId); });
     roll.addEventListener('pointermove', (e) => { const d = this.drag; if (!d) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.moved = true; if (d.moved) { d.b = this.hit(e) || d.b; this.bands(); } });
@@ -55,9 +58,12 @@ export const Sheet = {
     roll.addEventListener('pointercancel', () => { this.drag = null; this.bands(); });
   },
   controls() {
-    $('#tempo').hidden = !this.score || !this.raw?.sheetOnly;
-    if (this.score) { const t = this.score.bars[0].time, beat = beatTicks(t) / Q; this.beat = beat; $('#tempov').value = Math.round(this.score.tempi[0].qpm / beat); $('#tempo').classList.toggle('dotted', beat === 1.5); }
+    if (this.score) this.beat = beatTicks(this.score.bars[0].time) / Q; this.showTempo();
   },
+  // The song's own beats a minute, from its page or from listening to its notes; nothing while that is still being worked out.
+  bpm() { return this.score ? this.score.tempi[0].qpm / (this.beat || 1) : this.felt ? this.felt.qpm / this.felt.beat : null; },
+  // The box shows the tempo you hear, so it moves with the speed. A page's own tempo can be set there; a recording is sped up or slowed down to it.
+  showTempo() { const at = this.bpm(), box = $('#tempov'); if (document.activeElement !== box) box.value = at ? Math.round(at * P.speed) : ''; box.disabled = !at; $('#tempo').classList.toggle('dotted', (this.score ? this.beat : this.felt?.beat) === 1.5); },
   say(text) { $('#sheetmsg').textContent = text || ''; },
   pick(mode) { this.want = mode; this.setMode(mode); },
   // Night: light notes on black. Off, the page is white paper and every colour turns into an ink that reads on it.
@@ -84,10 +90,10 @@ export const Sheet = {
   async write(options = {}) {
     if (this.busy) return; this.busy = true; const raw = this.raw, v = this.version; this.say('Writing the sheet music…');
     try {
-      const { result: r } = await ask('transcribe', { input: { notes: raw.grid ? raw.notes.map((n, i) => ({ ...n, st: raw.grid.notes[i].st, et: raw.grid.notes[i].et })) : raw.notes, midi: raw.grid || undefined, title: raw.title, composer: raw.artist, ...options } }); if (v !== this.version) return;
+      const { result: r } = await (Object.keys(options).length ? ask('transcribe', { input: { notes: raw.grid ? raw.notes.map((n, i) => ({ ...n, st: raw.grid.notes[i].st, et: raw.grid.notes[i].et })) : raw.notes, midi: raw.grid || undefined, title: raw.title, composer: raw.artist, ...options } }) : this.hear()); if (v !== this.version) return;
       this.score = new Score(r.xml); this.sheet = { from: 'performance', link: r.link, hands: r.hands, heard: { perBar: r.perBar, compound: r.compound, qpm: r.qpm, beats: r.beats, downbeat: r.downbeat, source: r.source } }; this.takes = {}; this.shade();
       const t = P.now(); this.reading = this.auto(); const s = this.play(this.reading); P.swap(s, this.reading === 'take' ? t : s.warp.sec(this.render('take').warp.tick(t)), !!raw.audio); this.after(s); this.say(''); await this.engrave(); this.save();
-    } catch (e) { console.warn('Lento: the sheet music could not be written.', e.message); this.say('The sheet music could not be written.'); } finally { this.busy = false; }
+    } catch (e) { this.heard = null; console.warn('Lento: the sheet music could not be written.', e.message); this.say('The sheet music could not be written.'); } finally { this.busy = false; }
   },
 
   /* ---------- engraving ---------- */

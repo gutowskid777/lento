@@ -114,17 +114,17 @@
         <svg viewBox="0 0 14 14" id="ppicon"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>
       </button>
       <span class="time"><b id="tnow">0:00</b> / <span id="tdur">0:00</span></span>
-      <label class="speed" title="Speed (up and down arrows)"><span class="lab">Speed</span>
-        <input id="speed" type="range" min="25" max="100" step="5" value="100" aria-label="Speed">
-        <output id="speedv">100%</output>
-      </label>
+      <div class="speed"><label title="Speed (up and down arrows). Double-click for 100%."><span class="lab">Speed</span>
+        <input id="speed" type="range" min="25" max="200" step="5" value="100" aria-label="Speed"></label>
+        <input id="speedv" type="text" value="100%" maxlength="8" spellcheck="false" autocomplete="off" aria-label="Type a speed, from 25% to 200%" title="Type a speed: 85%, 1.5x or 96 bpm">
+      </div>
+      <label id="tempo" title="Beats a minute, as it plays now. Type the tempo you want."><svg viewBox="0 0 10 18" aria-hidden="true"><ellipse cx="3.6" cy="14.4" rx="3.5" ry="2.5" transform="rotate(-20 3.6 14.4)" fill="currentColor"/><path d="M6.6 13.6V1" stroke="currentColor" stroke-width="1.2"/></svg><span>=</span><input id="tempov" type="text" inputmode="numeric" maxlength="4" placeholder="…" spellcheck="false" autocomplete="off" aria-label="Tempo in beats a minute"></label>
       <button id="loop" class="tog" aria-pressed="false"><i class="sw"></i>Loop</button>
       <div class="seg small" id="soundseg" role="radiogroup" aria-label="Sound" data-value="piano">
         <span class="thumb" aria-hidden="true"></span>
         <button role="radio" aria-checked="true" data-v="piano" title="The notes, played on a grand piano">Piano</button>
         <button role="radio" aria-checked="false" data-v="recording" tabindex="-1" title="The original recording, with the notes following it">Recording</button>
       </div>
-      <label id="tempo" hidden title="Beats a minute at 100% speed"><svg viewBox="0 0 10 18" aria-hidden="true"><ellipse cx="3.6" cy="14.4" rx="3.5" ry="2.5" transform="rotate(-20 3.6 14.4)" fill="currentColor"/><path d="M6.6 13.6V1" stroke="currentColor" stroke-width="1.2"/></svg><span>=</span><input id="tempov" type="number" min="20" max="300" step="1" aria-label="Tempo in beats a minute"></label>
       <div class="viewpick">
         <button id="views" data-value="falls" aria-label="View: Visualizer" title="Change the view (1, 2, 3)" aria-haspopup="menu" aria-expanded="false" aria-controls="viewmenu"><i id="viewicon"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 2.5v5M7.2 5.5v6M10.8 1.5v4.5M14.5 6v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.5 15.5h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></i><span id="viewname">Visualizer</span><svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div id="viewmenu" role="menu" aria-label="View" hidden>

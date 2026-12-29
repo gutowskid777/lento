@@ -312,10 +312,24 @@ function initStrip() {
 
 /* ---------------------------------------------------------------- controls */
 function setSpeed(pct) {
-  pct = clamp(Math.round(pct / 5) * 5, 25, 100); P.setSpeed(pct / 100);
-  $('#speed').value = pct; $('#speedv').textContent = pct + '%';
-  $('#speed').style.setProperty('--fill', ((pct - 25) / 75 * 100) + '%');
-  Mark.setSpeed(pct / 100);
+  pct = clamp(pct, 25, 200); P.setSpeed(pct / 100);
+  $('#speed').value = pct; $('#speedv').value = Math.round(pct) + '%';
+  $('#speed').style.setProperty('--fill', ((pct - 25) / 175 * 100) + '%');
+  Mark.setSpeed(pct / 100); window.Sheet?.showTempo();
+}
+const stepSpeed = (d) => { const p = Math.round(P.speed * 100); setSpeed(d > 0 ? Math.floor(p / 5) * 5 + 5 : Math.ceil(p / 5) * 5 - 5); };
+// What somebody types in the speed box: 85, 85%, 1.5x, 1.5 or 96 bpm.
+function typedSpeed(text) {
+  const m = /^\s*(\d*[.,]?\d+)\s*(%|x|×|bpm)?\s*$/i.exec(text); if (!m) return null;
+  const n = parseFloat(m[1].replace(',', '.')), unit = (m[2] || '').toLowerCase();
+  if (unit === 'bpm') { const at = window.Sheet?.bpm(); return at ? n / at * 100 : null; }
+  return unit === 'x' || unit === '×' || (!unit && n <= 4) ? n * 100 : n;
+}
+// A box in the toolbar: a click selects it, Enter keeps what was typed, Escape puts back what was there.
+function typeBox(el, take, show) {
+  el.addEventListener('focus', () => setTimeout(() => el.select()));
+  el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { show(); el.blur(); } else if (e.key === 'Enter') { take(el.value); show(); el.blur(); } });
+  el.addEventListener('blur', () => { take(el.value); show(); getSelection()?.removeAllRanges(); });
 }
 function setLoop(on, a, b) {
   const lp = P.loop;

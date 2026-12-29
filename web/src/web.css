@@ -19,3 +19,5 @@
 
 /* the demo downloads nothing */
 .demo-only .appsonly { display: none; }
+body.demo-only .pbar { padding-left: 24px; }   /* no window buttons to leave room for here */
+body.demo-only .ptitle .t { flex-shrink: 0; }
